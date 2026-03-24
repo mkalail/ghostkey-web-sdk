@@ -1,0 +1,19 @@
+{
+  "name": "ghostkey-web-sdk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GhostKey standalone SDK monorepo",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf packages/*/dist"
+  },
+  "devDependencies": {
+    "tsup": "^8.2.4",
+    "typescript": "^5.8.3",
+    "@types/qrcode": "^1.5.5"
+  }
+}

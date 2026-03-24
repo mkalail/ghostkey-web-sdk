@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GhostKey SDK Demo</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+        background: #080c0f;
+        color: #e8f0ee;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+      }
+      .card {
+        border: 1px solid rgba(0,255,200,0.25);
+        border-radius: 14px;
+        padding: 24px;
+        width: min(90vw, 520px);
+        background: #111820;
+      }
+      p { color: #4a6060; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>GhostKey SDK Demo</h1>
+      <p>This demonstrates the embeddable widget from <code>@ghostkey/web</code>.</p>
+      <div id="ghostkey-button"></div>
+    </div>
+
+    <script src="../../packages/web/dist/ghostkey-web.global.js"></script>
+    <script>
+      window.GhostKey.mountGhostKeyButton("#ghostkey-button", {
+        baseUrl: "https://ghostkey-spirits.vercel.app/api/ghostkey",
+        audience: "gk:spirits:adult",
+        minAge: 18,
+        onVerified: ({ token }) => {
+          console.log("verified", token);
+          alert("Verified. Token received.");
+        },
+        onFailed: ({ reasons }) => {
+          alert("Verification failed: " + (reasons || []).join(", "));
+        },
+        onExpired: () => {
+          alert("Challenge expired. Try again.");
+        },
+        onError: (error) => {
+          console.error(error);
+          alert("Unexpected error");
+        },
+      });
+    </script>
+  </body>
+</html>

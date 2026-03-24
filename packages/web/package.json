@@ -1,0 +1,30 @@
+{
+  "name": "@ghostkey/web",
+  "version": "0.1.0",
+  "description": "GhostKey embeddable web widget",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./global": {
+      "types": "./dist/global.d.ts",
+      "import": "./dist/global.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run build:lib && npm run build:global",
+    "build:lib": "tsup src/index.ts --format esm,cjs --dts",
+    "build:global": "tsup src/global.ts --format iife --global-name GhostKey --dts && cp dist/global.global.js dist/ghostkey-web.global.js"
+  },
+  "dependencies": {
+    "@ghostkey/core": "file:../core",
+    "qrcode": "^1.5.4"
+  }
+}

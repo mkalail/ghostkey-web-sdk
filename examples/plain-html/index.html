@@ -37,10 +37,8 @@
         baseUrl: "https://ghostkey-spirits.vercel.app/api/ghostkey",
         audience: "gk:spirits:adult",
         minAge: 18,
-        onVerified: ({ token }) => {
-          console.log("verified", token);
-          alert("Verified. Token received.");
-        },
+        redirectOnVerified: "./content.html",
+        successMessage: "Verified. Taking you to the site...",
         onFailed: ({ reasons }) => {
           alert("Verification failed: " + (reasons || []).join(", "));
         },

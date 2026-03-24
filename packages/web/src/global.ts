@@ -5,12 +5,6 @@ const api = {
   mountGhostKeyButton,
 };
 
-declare global {
-  interface Window {
-    GhostKey: typeof api;
-  }
-}
-
-window.GhostKey = api;
+(window as unknown as { GhostKey?: typeof api }).GhostKey = api;
 
 export { createGhostKeyClient, mountGhostKeyButton };

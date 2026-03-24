@@ -11,9 +11,8 @@
     audience: "gk:merchant:adult",
     minAge: 18,
     mode: "age",
-    onVerified: ({ token }) => {
-      // create your merchant session
-    }
+    redirectOnVerified: "/adult/content",
+    successMessage: "Verified. Entering site..."
   });
 </script>
 ```
@@ -28,8 +27,16 @@ mountGhostKeyButton("#ghostkey-button", {
   audience: "gk:merchant:signup",
   minAge: 18,
   mode: "age+human",
+  redirectOnVerified: "/welcome",
 });
 ```
+
+## Behavior
+
+- Opens branded verification modal with QR/deep link
+- Waits for callback status from your backend
+- Shows success/failure state in modal
+- Can auto-redirect on success via `redirectOnVerified`
 
 ## Backend contract
 

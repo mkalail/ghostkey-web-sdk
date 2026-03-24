@@ -13,6 +13,9 @@ export interface MountGhostKeyOptions extends GhostKeyClientOptions, CreateChall
   buttonText?: string;
   title?: string;
   subtitle?: string;
+  successMessage?: string;
+  successDelayMs?: number;
+  redirectOnVerified?: string | ((result: ChallengeStatusResponse) => string | void);
   onVerified?: (result: ChallengeStatusResponse) => void;
   onFailed?: (result: ChallengeStatusResponse) => void;
   onExpired?: (result: ChallengeStatusResponse) => void;
@@ -28,7 +31,17 @@ function ensureElement(target: string | HTMLElement): HTMLElement {
   return target;
 }
 
-function createModal(title: string, subtitle: string): { overlay: HTMLDivElement; body: HTMLDivElement; close: () => void } {
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function createModal(title: string, subtitle: string): {
+  overlay: HTMLDivElement;
+  body: HTMLDivElement;
+  status: HTMLDivElement;
+  close: () => void;
+  onClose: (fn: () => void) => void;
+} {
   const overlay = document.createElement("div");
   overlay.style.position = "fixed";
   overlay.style.inset = "0";
@@ -61,6 +74,12 @@ function createModal(title: string, subtitle: string): { overlay: HTMLDivElement
   body.style.placeItems = "center";
   body.style.gap = "12px";
 
+  const status = document.createElement("div");
+  status.style.fontSize = "13px";
+  status.style.color = "#4a6060";
+  status.style.textAlign = "center";
+  status.textContent = "Waiting for verification...";
+
   const closeButton = document.createElement("button");
   closeButton.textContent = "Close";
   closeButton.style.marginTop = "16px";
@@ -71,10 +90,17 @@ function createModal(title: string, subtitle: string): { overlay: HTMLDivElement
   closeButton.style.color = "#ff2d78";
   closeButton.style.cursor = "pointer";
 
+  const closeHandlers: Array<() => void> = [];
+
   const close = () => {
+    closeHandlers.forEach((fn) => fn());
     if (overlay.parentElement) {
       overlay.parentElement.removeChild(overlay);
     }
+  };
+
+  const onClose = (fn: () => void) => {
+    closeHandlers.push(fn);
   };
 
   closeButton.onclick = close;
@@ -85,15 +111,28 @@ function createModal(title: string, subtitle: string): { overlay: HTMLDivElement
   card.appendChild(h);
   card.appendChild(p);
   card.appendChild(body);
+  card.appendChild(status);
   card.appendChild(closeButton);
   overlay.appendChild(card);
 
-  return { overlay, body, close };
+  return { overlay, body, status, close, onClose };
+}
+
+function toReasonText(result: ChallengeStatusResponse): string {
+  if (result.reasons && result.reasons.length > 0) {
+    return result.reasons.join(", ");
+  }
+  if (result.status === "expired") {
+    return "Verification timed out. Please try again.";
+  }
+  return "Verification failed. Please try again.";
 }
 
 export async function mountGhostKeyButton(target: string | HTMLElement, options: MountGhostKeyOptions): Promise<void> {
   const host = ensureElement(target);
   const client = createGhostKeyClient(options);
+
+  let activeAbort: AbortController | null = null;
 
   const button = document.createElement("button");
   button.textContent = options.buttonText || "Verify with GhostKey";
@@ -106,6 +145,14 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
   button.style.fontWeight = "600";
 
   button.onclick = async () => {
+    if (activeAbort) {
+      activeAbort.abort();
+      activeAbort = null;
+    }
+
+    const abortController = new AbortController();
+    activeAbort = abortController;
+
     try {
       button.disabled = true;
       button.textContent = "Preparing verification...";
@@ -117,10 +164,12 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
         mode: options.mode,
       });
 
-      const { overlay, body, close } = createModal(
+      const { overlay, body, status, close, onClose } = createModal(
         options.title || "Verify with GhostKey",
         options.subtitle || "Scan this QR code with the GhostKey app."
       );
+
+      onClose(() => abortController.abort());
 
       const qrImg = document.createElement("img");
       qrImg.alt = "GhostKey QR";
@@ -139,19 +188,47 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
       body.appendChild(openLink);
       document.body.appendChild(overlay);
 
-      const result = await client.waitForResult(challenge.challengeId);
+      status.textContent = "Waiting for verification in app...";
+
+      const result = await client.waitForResult(challenge.challengeId, { signal: abortController.signal });
 
       if (result.status === "verified") {
-        close();
         options.onVerified?.(result);
+
+        const redirectTarget =
+          typeof options.redirectOnVerified === "function"
+            ? options.redirectOnVerified(result)
+            : options.redirectOnVerified;
+
+        status.style.color = "#00ffc8";
+        status.textContent = options.successMessage || "Verification complete. Redirecting...";
+
+        await delay(options.successDelayMs ?? 700);
+
+        if (redirectTarget && typeof redirectTarget === "string") {
+          window.location.assign(redirectTarget);
+          return;
+        }
+
+        close();
       } else if (result.status === "expired") {
+        status.style.color = "#ff2d78";
+        status.textContent = toReasonText(result);
         options.onExpired?.(result);
       } else {
+        status.style.color = "#ff2d78";
+        status.textContent = toReasonText(result);
         options.onFailed?.(result);
       }
     } catch (error) {
-      options.onError?.(error);
+      const isAbort = error instanceof Error && error.message === "Polling aborted";
+      if (!isAbort) {
+        options.onError?.(error);
+      }
     } finally {
+      if (activeAbort === abortController) {
+        activeAbort = null;
+      }
       button.disabled = false;
       button.textContent = options.buttonText || "Verify with GhostKey";
     }

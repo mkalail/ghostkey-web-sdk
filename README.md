@@ -23,9 +23,8 @@ npm install @ghostkey/web
     baseUrl: "/api/ghostkey",
     audience: "gk:merchant:adult",
     minAge: 18,
-    onVerified: ({ token }) => {
-      console.log("verified", token);
-    }
+    redirectOnVerified: "/adult/content",
+    successMessage: "Verified. Entering site..."
   });
 </script>
 ```
@@ -39,10 +38,10 @@ npm run build
 
 ## Demo
 
-See `examples/plain-html/index.html`.
+- `examples/plain-html/index.html`
+- `examples/plain-html/content.html`
 
 ## Documentation
 
 - `docs/INTEGRATION.md`
 - `docs/CUSTOMIZATION_AND_PLAN_GATING.md`
-

@@ -38,3 +38,15 @@ test("the published global module entry installs the widget", async () => {
     delete globalThis.window;
   }
 });
+
+test("a merchant receipt is specific to its audience and requested policy", async () => {
+  const { verifyMerchantSession } = await import("@ghostkey/core/server");
+  const { SignJWT } = await import("jose");
+  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const options = { secret, audience: "merchant:checkout", policy: "age:18" };
+  const token = await new SignJWT({ policy: options.policy }).setProtectedHeader({ alg: "HS256", typ: "ghostkey-session+jwt" })
+    .setIssuer("ghostkey-merchant").setAudience(options.audience).setIssuedAt().setExpirationTime("10m").sign(secret);
+  assert.ok((await verifyMerchantSession(token, options)).expiresAt > Date.now() / 1000);
+  await assert.rejects(verifyMerchantSession(token, { ...options, policy: "human" }));
+  await assert.rejects(verifyMerchantSession(token, { ...options, audience: "merchant:other" }));
+});

@@ -43,3 +43,19 @@ mountGhostKeyButton("#ghostkey-button", {
 - `POST /api/ghostkey/challenge`
 - `GET /api/ghostkey/status/:challengeId`
 - `GET /api/ghostkey/callback`
+
+## Protect the merchant action
+
+Host the verifier endpoints on the merchant's origin. The SDK uses the browser's same-origin cookies to retrieve the result. A redirect or a widget callback is a UI event. At the protected server action, verify the receipt with the same merchant secret used by the verifier. Select the audience and policy from server configuration.
+
+```ts
+import { verifyMerchantSession } from "@ghostkey/core/server";
+
+await verifyMerchantSession(receipt, {
+  secret: Buffer.from(process.env.GHOSTKEY_SESSION_SECRET!, "base64"),
+  audience: "gk:merchant:signup",
+  policy: "age+human:18",
+});
+```
+
+Deny the action when verification throws. Keep the signing secret in the merchant backend. Use a distinct random secret per merchant.

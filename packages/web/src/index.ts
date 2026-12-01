@@ -81,6 +81,7 @@ function createModal(title: string, subtitle: string): {
   status.textContent = "Waiting for verification...";
 
   const closeButton = document.createElement("button");
+  closeButton.type = "button";
   closeButton.textContent = "Close";
   closeButton.style.marginTop = "16px";
   closeButton.style.padding = "10px 12px";
@@ -136,6 +137,7 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
 
   const button = document.createElement("button");
   button.textContent = options.buttonText || "Verify with GhostKey";
+  button.type = "button";
   button.style.padding = "10px 14px";
   button.style.borderRadius = "10px";
   button.style.border = "1px solid rgba(0,255,200,0.35)";
@@ -205,6 +207,7 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
 
         await delay(options.successDelayMs ?? 700);
 
+        if (abortController.signal.aborted) return;
         if (redirectTarget && typeof redirectTarget === "string") {
           window.location.assign(redirectTarget);
           return;
@@ -221,8 +224,7 @@ export async function mountGhostKeyButton(target: string | HTMLElement, options:
         options.onFailed?.(result);
       }
     } catch (error) {
-      const isAbort = error instanceof Error && error.message === "Polling aborted";
-      if (!isAbort) {
+      if (!abortController.signal.aborted) {
         options.onError?.(error);
       }
     } finally {

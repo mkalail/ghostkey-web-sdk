@@ -20,7 +20,7 @@
   },
   "scripts": {
     "build": "npm run build:lib && npm run build:global",
-    "build:lib": "tsup src/index.ts --format esm,cjs --dts",
+    "build:lib": "tsup src/index.ts src/global.ts --format esm,cjs --dts",
     "build:global": "tsup src/global.ts --format iife --global-name GhostKey --dts && cp dist/global.global.js dist/ghostkey-web.global.js"
   },
   "dependencies": {

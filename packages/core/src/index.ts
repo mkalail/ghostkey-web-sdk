@@ -66,16 +66,18 @@ export function createGhostKeyClient(options: GhostKeyClientOptions = {}) {
       return (await response.json()) as CreateChallengeResponse;
     },
 
-    async getStatus(challengeId: string): Promise<ChallengeStatusResponse> {
+    async getStatus(challengeId: string, signal?: AbortSignal): Promise<ChallengeStatusResponse> {
       const response = await fetchImpl(`${baseUrl}/status/${encodeURIComponent(challengeId)}`, {
         cache: "no-store",
+        signal,
       });
 
       if (!response.ok && response.status !== 404) {
         throw new Error(`Status request failed (${response.status})`);
       }
 
-      return (await response.json()) as ChallengeStatusResponse;
+      const status = (await response.json()) as ChallengeStatusResponse;
+      return { ...status, challengeId: status.challengeId ?? challengeId };
     },
 
     async waitForResult(challengeId: string, poll: PollOptions = {}): Promise<ChallengeStatusResponse> {
@@ -88,9 +90,9 @@ export function createGhostKeyClient(options: GhostKeyClientOptions = {}) {
           throw new Error("Polling aborted");
         }
 
-        const status = await this.getStatus(challengeId);
+        const status = await this.getStatus(challengeId, poll.signal);
 
-        if (status.status === "verified" || status.status === "failed" || status.status === "expired") {
+        if (status.status === "verified" || status.status === "failed" || status.status === "expired" || status.status === "not_found") {
           return status;
         }
 
